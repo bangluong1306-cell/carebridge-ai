@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareBridge AI – Nhịp cầu Cứu trợ Thông minh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
+</head>
+<body>
+  <!-- Header gọn 1 dòng -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" id="brandHome" aria-label="CareBridge AI - Trang chủ">
+        <span class="brand-mark" aria-hidden="true">
+          <i data-lucide="life-buoy"></i>
+        </span>
+        <span class="brand-text">CareBridge <span class="brand-ai">AI</span></span>
+      </a>
+
+      <div class="header-actions">
+        <span class="mode-indicator" id="dbIndicator" title="Trạng thái cơ sở dữ liệu">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span id="dbIndicatorText">Lưu cục bộ</span>
+        </span>
+        <span class="mode-indicator" id="modeIndicator" title="Chế độ phân tích hiện tại">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span id="modeIndicatorText">Mô phỏng AI</span>
+        </span>
+        <button type="button" class="icon-btn" id="openSettingsBtn" aria-label="Cài đặt hệ thống" title="Cài đặt API, Database & Dữ liệu mẫu">
+          <i data-lucide="settings"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Chọn vai trò rõ ràng: Người gặp nạn | Người cứu trợ -->
+  <nav class="main-nav" aria-label="Chọn vai trò">
+    <div class="container role-nav-inner" role="tablist">
+      <button type="button" class="nav-tab is-active" role="tab" aria-selected="true" aria-controls="panel-submit" data-tab="submit" id="tab-submit">
+        <i data-lucide="megaphone"></i>
+        <span>Tôi cần cứu trợ (Gặp nạn)</span>
+      </button>
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="panel-board" data-tab="board" id="tab-board">
+        <i data-lucide="map-pinned"></i>
+        <span>Tôi đi cứu trợ (Bản đồ & Điều phối)</span>
+        <span class="tab-badge" id="navActiveCount">0</span>
+      </button>
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="panel-allocate" data-tab="allocate" id="tab-allocate">
+        <i data-lucide="package-check"></i>
+        <span>Chia hàng cứu trợ</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="container main-content" id="top">
+    <!-- TAB 1: TRANG NGƯỜI GẶP NẠN (Ít chữ, GPS tự động, Nói cầu cứu AI) -->
+    <section class="tab-panel is-active" id="panel-submit" role="tabpanel" aria-labelledby="tab-submit">
+      <div class="victim-gps-bar card" id="victimGpsBar">
+        <div class="gps-status-left">
+          <span class="gps-dot" id="victimGpsDot"></span>
+          <span id="victimGpsText">Đang tự động xác định vị trí GPS của bạn...</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="retryGpsBtn">
+          <i data-lucide="crosshair"></i>
+          <span>Lấy lại GPS</span>
+        </button>
+      </div>
+
+      <div class="card submit-card victim-card">
+        <form id="sosForm" novalidate>
+          <button type="button" class="btn-voice-hero" id="voiceBtn" aria-pressed="false">
+            <i data-lucide="mic" id="voiceIcon"></i>
+            <span id="voiceBtnLabel">BẤM ĐỂ NÓI CẦU CỨU (AI tự phân tích)</span>
+          </button>
+
+          <p class="voice-status" id="voiceStatus" role="status" aria-live="polite" hidden></p>
+
+          <label for="sosInput" class="sr-only">Nội dung cầu cứu</label>
+          <textarea
+            id="sosInput"
+            class="textarea-lg"
+            rows="4"
+            placeholder="Hoặc gõ ngắn gọn: Tên, số người, địa chỉ, tình trạng (ngập sâu, người già, trẻ nhỏ), SĐT..."
+          ></textarea>
+
+          <div class="quick-scenarios">
+            <span class="quick-label">Điền nhanh mẫu (demo):</span>
+            <div class="scenario-grid">
+              <button type="button" class="scenario-btn" data-scenario="emergency">
+                <span class="dot dot-red" aria-hidden="true"></span>
+                <span>1. Khẩn cấp (nóc nhà)</span>
+              </button>
+              <button type="button" class="scenario-btn" data-scenario="essentials">
+                <span class="dot dot-amber" aria-hidden="true"></span>
+                <span>2. Thiếu mì, nước</span>
+              </button>
+              <button type="button" class="scenario-btn" data-scenario="duplicate">
+                <span class="dot dot-slate" aria-hidden="true"></span>
+                <span>3. Tin trùng lặp</span>
+              </button>
+              <button type="button" class="scenario-btn" data-scenario="overquota">
+                <span class="dot dot-green" aria-hidden="true"></span>
+                <span>4. Đã đủ nhưng xin thêm</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="submit-actions">
+            <button type="submit" class="btn btn-danger btn-lg btn-block" id="analyzeSubmitBtn">
+              <i data-lucide="send"></i>
+              <span>GỬI CẦU CỨU NGAY</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Kết quả phân tích & cảnh báo -->
+      <div id="analysisResult" class="result-area" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- TAB 2: BẢNG ĐIỀU PHỐI -->
+    <section class="tab-panel" id="panel-board" role="tabpanel" aria-labelledby="tab-board" hidden>
+      <div class="section-intro section-intro-row">
+        <div>
+          <h1 class="page-title">Bảng điều phối cứu trợ</h1>
+          <p class="page-subtitle">Tự động xếp theo mức độ khẩn cấp thật: Đỏ → Vàng → Xanh (ca gửi sớm hơn xếp trước).</p>
+        </div>
+      </div>
+
+      <!-- Thanh thống kê gọn -->
+      <div class="stats-grid" aria-label="Thống kê nhanh">
+        <div class="stat-card">
+          <span class="stat-label">Tổng ca đang chờ</span>
+          <strong class="stat-value" id="statPending">0</strong>
+        </div>
+        <div class="stat-card stat-red">
+          <span class="stat-label">Ca Đỏ khẩn cấp</span>
+          <strong class="stat-value" id="statRed">0</strong>
+        </div>
+        <div class="stat-card stat-green">
+          <span class="stat-label">Đã hoàn thành</span>
+          <strong class="stat-value" id="statCompleted">0</strong>
+        </div>
+        <div class="stat-card stat-amber">
+          <span class="stat-label">Tin trùng đã chặn</span>
+          <strong class="stat-value" id="statBlocked">0</strong>
+        </div>
+      </div>
+
+      <!-- Chuyển tab con: Đang chờ hỗ trợ / Lịch sử đã hỗ trợ -->
+      <div class="board-toolbar card">
+        <div class="toolbar-top-row">
+          <div class="subtab-group" role="tablist" aria-label="Trạng thái danh sách">
+            <button type="button" class="subtab-btn is-active" role="tab" aria-selected="true" data-subtab="active" id="subtabActive">
+              <i data-lucide="clock"></i>
+              <span>Đang chờ hỗ trợ</span>
+              <span class="subtab-count" id="subtabActiveCount">0</span>
+            </button>
+            <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-subtab="history" id="subtabHistory">
+              <i data-lucide="check-circle-2"></i>
+              <span>Lịch sử đã hỗ trợ</span>
+              <span class="subtab-count" id="subtabHistoryCount">0</span>
+            </button>
+          </div>
+
+          <div class="view-switch" role="group" aria-label="Chế độ hiển thị">
+            <button type="button" class="view-switch-btn is-active" data-view="list" id="viewListBtn">
+              <i data-lucide="list"></i>
+              <span>Danh sách</span>
+            </button>
+            <button type="button" class="view-switch-btn" data-view="map" id="viewMapBtn">
+              <i data-lucide="map"></i>
+              <span>Bản đồ</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <div class="search-box">
+            <i data-lucide="search" class="search-icon"></i>
+            <input type="search" id="searchInput" class="input-control" placeholder="Tìm theo tên, xã/huyện, tỉnh hoặc số điện thoại..." aria-label="Tìm kiếm ca cứu trợ" />
+          </div>
+
+          <div class="level-filters" id="levelFilters" role="group" aria-label="Lọc theo mức độ">
+            <button type="button" class="filter-chip is-active" data-level="ALL">Tất cả</button>
+            <button type="button" class="filter-chip chip-red" data-level="RED">Đỏ – Khẩn cấp</button>
+            <button type="button" class="filter-chip chip-amber" data-level="YELLOW">Vàng – Cần thiết</button>
+            <button type="button" class="filter-chip chip-green" data-level="GREEN">Xanh – Sau lũ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Danh sách thẻ -->
+      <div id="casesList" class="cases-list" aria-live="polite"></div>
+
+      <!-- Chế độ Bản đồ chia vùng Đắk Lắk – Tây Nguyên -->
+      <div id="mapViewContainer" class="card map-card" hidden>
+        <div class="zone-summary-grid" id="zoneSummaryGrid"></div>
+        <div class="nearest-banner" id="nearestBanner" hidden></div>
+        <div class="map-legend">
+          <span class="legend-item"><span class="dot dot-red"></span>Đỏ – Khẩn cấp</span>
+          <span class="legend-item"><span class="dot dot-amber"></span>Vàng – Cần thiết</span>
+          <span class="legend-item"><span class="dot dot-green"></span>Xanh – Sau lũ / Đã xong</span>
+          <span class="legend-item"><span class="legend-ring"></span>Đang có đoàn đến</span>
+        </div>
+        <div id="reliefMap" class="relief-map" aria-label="Bản đồ vùng Đắk Lắk – Tây Nguyên"></div>
+        <div id="mapFallbackList" class="map-offline-fallback" hidden></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CHIA HÀNG CỨU TRỢ -->
+    <section class="tab-panel" id="panel-allocate" role="tabpanel" aria-labelledby="tab-allocate" hidden>
+      <div class="section-intro">
+        <h1 class="page-title">Chia hàng cứu trợ tối ưu</h1>
+        <p class="page-subtitle">Nhập số lượng hàng đoàn đang có. Hệ thống chỉ đề xuất cho các ca Đỏ/Vàng còn thiếu và tự động bỏ qua hộ đã đủ định mức hoặc đã hoàn thành.</p>
+      </div>
+
+      <div class="allocate-layout">
+        <!-- Cột trái: Form đoàn thiện nguyện -->
+        <div class="card allocate-form-card">
+          <div class="card-title-row">
+            <h2 class="card-title">
+              <i data-lucide="truck"></i>
+              <span>Thông tin đoàn thiện nguyện</span>
+            </h2>
+            <button type="button" class="btn-link" id="fillTeamSampleBtn">Điền mẫu</button>
+          </div>
+
+          <form id="allocateForm" novalidate>
+            <div class="form-group">
+              <label for="teamName" class="field-label">Tên đoàn / Nhóm cứu trợ</label>
+              <input type="text" id="teamName" class="input-control" placeholder="VD: Đoàn Tình nguyện Miền Trung Xanh" />
+            </div>
+
+            <div class="form-group">
+              <label for="teamOrigin" class="field-label">Điểm xuất phát</label>
+              <input type="text" id="teamOrigin" class="input-control" placeholder="VD: TP. Đà Nẵng" />
+            </div>
+
+            <div class="stock-divider">
+              <span>Số lượng hàng hiện có</span>
+            </div>
+
+            <div class="stock-grid">
+              <div class="stock-field">
+                <label for="stockNoodles" class="stock-label">
+                  <i data-lucide="package"></i>
+                  <span>Thùng mì tôm</span>
+                </label>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" data-target="stockNoodles" data-delta="-1" aria-label="Giảm mì tôm">−</button>
+                  <input type="number" id="stockNoodles" min="0" max="999" value="6" class="stepper-input" />
+                  <button type="button" class="stepper-btn" data-target="stockNoodles" data-delta="1" aria-label="Tăng mì tôm">+</button>
+                </div>
+              </div>
+
+              <div class="stock-field">
+                <label for="stockWater" class="stock-label">
+                  <i data-lucide="droplets"></i>
+                  <span>Thùng nước sạch</span>
+                </label>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" data-target="stockWater" data-delta="-1" aria-label="Giảm nước sạch">−</button>
+                  <input type="number" id="stockWater" min="0" max="999" value="6" class="stepper-input" />
+                  <button type="button" class="stepper-btn" data-target="stockWater" data-delta="1" aria-label="Tăng nước sạch">+</button>
+                </div>
+              </div>
+
+              <div class="stock-field">
+                <label for="stockLifejackets" class="stock-label">
+                  <i data-lucide="life-buoy"></i>
+                  <span>Áo phao</span>
+                </label>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" data-target="stockLifejackets" data-delta="-1" aria-label="Giảm áo phao">−</button>
+                  <input type="number" id="stockLifejackets" min="0" max="999" value="4" class="stepper-input" />
+                  <button type="button" class="stepper-btn" data-target="stockLifejackets" data-delta="1" aria-label="Tăng áo phao">+</button>
+                </div>
+              </div>
+
+              <div class="stock-field">
+                <label for="stockMedicine" class="stock-label">
+                  <i data-lucide="briefcase-medical"></i>
+                  <span>Túi thuốc</span>
+                </label>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" data-target="stockMedicine" data-delta="-1" aria-label="Giảm túi thuốc">−</button>
+                  <input type="number" id="stockMedicine" min="0" max="999" value="3" class="stepper-input" />
+                  <button type="button" class="stepper-btn" data-target="stockMedicine" data-delta="1" aria-label="Tăng túi thuốc">+</button>
+                </div>
+              </div>
+            </div>
+
+            <label class="checkbox-row" for="skipClaimedToggle">
+              <input type="checkbox" id="skipClaimedToggle" checked />
+              <span>Bỏ qua các điểm <strong>đang có đoàn tiếp cận</strong> để tránh 2 đoàn chạy trùng</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" id="proposeBtn">
+              <i data-lucide="route"></i>
+              <span>Đề xuất phân bổ tối ưu</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Cột phải: Kết quả đề xuất -->
+        <div class="allocate-result-col">
+          <div id="allocationPlanArea" aria-live="polite">
+            <div class="card empty-plan-card">
+              <span class="empty-icon"><i data-lucide="clipboard-check"></i></span>
+              <h3>Chưa có đề xuất phân bổ</h3>
+              <p>Nhập số lượng hàng ở bên trái và bấm <strong>"Đề xuất phân bổ tối ưu"</strong> để hệ thống tự tính lượng hàng vừa đủ cho từng hộ đang thiếu.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <span class="footer-brand">
+        <i data-lucide="heart-handshake"></i>
+        <span>CareBridge AI – Nhịp cầu Cứu trợ Thông minh</span>
+      </span>
+      <span class="footer-note">Chung tay hướng về đồng bào miền Trung · Dữ liệu lưu trực tiếp trên trình duyệt</span>
+    </div>
+  </footer>
+
+  <!-- Modal Cài đặt -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">Cài đặt hệ thống</h2>
+        <button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Đóng">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="setting-block">
+          <label for="geminiApiKeyInput" class="field-label">Gemini API Key (tùy chọn)</label>
+          <p class="field-hint">
+            Nếu để trống, ứng dụng chạy mượt mà bằng <strong>Chế độ phân tích mô phỏng thông minh</strong>. Khi nhập key, hệ thống sẽ gọi trực tiếp <code>gemini-2.5-flash</code> để bóc tách tin cầu cứu. Key chỉ lưu trên trình duyệt của bạn (<code>localStorage</code>).
+          </p>
+          <div class="key-input-row">
+            <input type="password" id="geminiApiKeyInput" class="input-control" placeholder="Dán Gemini API Key (AIza...)" autocomplete="off" />
+            <button type="button" class="btn btn-secondary" id="toggleKeyVisibilityBtn" aria-label="Hiện hoặc ẩn API Key">
+              <i data-lucide="eye" id="toggleKeyIcon"></i>
+            </button>
+          </div>
+          <div class="setting-status" id="apiKeyStatus"></div>
+          <div class="modal-inline-actions">
+            <button type="button" class="btn btn-primary" id="saveApiKeyBtn">
+              <i data-lucide="save"></i>
+              <span>Lưu API Key</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="clearApiKeyBtn">Xóa key</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="setting-block">
+          <label for="firebaseConfigInput" class="field-label">Firebase Firestore Config (Database thời gian thực)</label>
+          <p class="field-hint">
+            Dán JSON cấu hình Firebase (<code>{"apiKey":"...","projectId":"..."}</code>) để đồng bộ ca cầu cứu theo thời gian thực giữa nhiều điện thoại/máy tính.
+          </p>
+          <textarea id="firebaseConfigInput" class="input-control" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+          <div class="setting-status" id="firebaseStatus"></div>
+          <div class="modal-inline-actions">
+            <button type="button" class="btn btn-primary" id="saveFirebaseBtn">
+              <i data-lucide="database"></i>
+              <span>Kết nối Database</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="syncSeedToCloudBtn">Đẩy dữ liệu mẫu lên Cloud</button>
+            <button type="button" class="btn btn-ghost" id="clearFirebaseBtn">Ngắt kết nối</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="setting-block">
+          <strong class="field-label">Dữ liệu trình diễn (Demo)</strong>
+          <p class="field-hint">Khôi phục lại 6 ca cầu cứu mẫu tại Đắk Lắk – Tây Nguyên và 1 ca lịch sử đã nhận đủ hàng.</p>
+          <button type="button" class="btn btn-danger-outline" id="resetDemoBtn">
+            <i data-lucide="refresh-cw"></i>
+            <span>Reset dữ liệu mẫu</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cập nhật đã nhận hàng -->
+  <div class="modal-backdrop" id="receiveModal" role="dialog" aria-modal="true" aria-labelledby="receiveModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="receiveModalTitle">Cập nhật đã nhận hàng</h2>
+        <button type="button" class="icon-btn" id="closeReceiveBtn" aria-label="Đóng">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body" id="receiveModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal Xác nhận xóa vĩnh viễn / reset -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" hidden>
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle">Xác nhận thao tác</h2>
+        <button type="button" class="icon-btn" id="closeConfirmBtn" aria-label="Đóng">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" class="confirm-message"></p>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-secondary" id="confirmCancelBtn">Hủy</button>
+          <button type="button" class="btn btn-danger" id="confirmProceedBtn">Xác nhận</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Nhận đi cứu hộ điểm này -->
+  <div class="modal-backdrop" id="claimModal" role="dialog" aria-modal="true" aria-labelledby="claimModalTitle" hidden>
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="claimModalTitle">Nhận đi cứu hộ điểm này</h2>
+        <button type="button" class="icon-btn" id="closeClaimBtn" aria-label="Đóng">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="alert-box alert-navy" id="claimTargetInfo"></div>
+        <div class="form-group">
+          <label for="claimTeamInput" class="field-label">Tên đoàn / Đội xuồng tiếp cận</label>
+          <input type="text" id="claimTeamInput" class="input-control" placeholder="VD: Đội xuồng Tình nguyện Hải Lăng" />
+        </div>
+        <div class="form-group">
+          <label for="claimEtaInput" class="field-label">Thời gian dự kiến tới (tùy chọn)</label>
+          <input type="text" id="claimEtaInput" class="input-control" placeholder="VD: Khoảng 20 phút nữa" />
+        </div>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-secondary" id="claimCancelBtn">Hủy</button>
+          <button type="button" class="btn btn-primary" id="claimSaveBtn">
+            <i data-lucide="navigation"></i>
+            <span>Xác nhận đang đến</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Khung in phiếu điều phối (chỉ hiển thị khi bấm In) -->
+  <section id="printManifest" class="print-only" aria-hidden="true"></section>
+
+  <!-- Toast thông báo + Hoàn tác 5 giây -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/analyzer.js"></script>
+  <script src="js/allocator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
