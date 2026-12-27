@@ -34,9 +34,6 @@
           <span class="mode-dot" aria-hidden="true"></span>
           <span id="modeIndicatorText">Mô phỏng AI</span>
         </span>
-        <button type="button" class="icon-btn" id="openSettingsBtn" aria-label="Cài đặt hệ thống" title="Cài đặt API, Database & Dữ liệu mẫu" hidden>
-          <i data-lucide="settings"></i>
-        </button>
       </div>
     </div>
   </header>
@@ -334,71 +331,6 @@
       <span class="footer-note">Chung tay hướng về đồng bào miền Trung · Dữ liệu lưu trực tiếp trên trình duyệt</span>
     </div>
   </footer>
-
-  <!-- Modal Cài đặt -->
-  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2 id="settingsModalTitle">Cài đặt hệ thống</h2>
-        <button type="button" class="icon-btn" id="closeSettingsBtn" aria-label="Đóng">
-          <i data-lucide="x"></i>
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <div class="setting-block">
-          <label for="geminiApiKeyInput" class="field-label">Gemini API Key (tùy chọn)</label>
-          <p class="field-hint">
-            Nếu để trống, ứng dụng chạy mượt mà bằng <strong>Chế độ phân tích mô phỏng thông minh</strong>. Khi nhập key, hệ thống sẽ gọi trực tiếp <code>gemini-2.5-flash</code> để bóc tách tin cầu cứu. Key chỉ lưu trên trình duyệt của bạn (<code>localStorage</code>).
-          </p>
-          <div class="key-input-row">
-            <input type="password" id="geminiApiKeyInput" class="input-control" placeholder="Dán Gemini API Key (AIza...)" autocomplete="off" />
-            <button type="button" class="btn btn-secondary" id="toggleKeyVisibilityBtn" aria-label="Hiện hoặc ẩn API Key">
-              <i data-lucide="eye" id="toggleKeyIcon"></i>
-            </button>
-          </div>
-          <div class="setting-status" id="apiKeyStatus"></div>
-          <div class="modal-inline-actions">
-            <button type="button" class="btn btn-primary" id="saveApiKeyBtn">
-              <i data-lucide="save"></i>
-              <span>Lưu API Key</span>
-            </button>
-            <button type="button" class="btn btn-ghost" id="clearApiKeyBtn">Xóa key</button>
-          </div>
-        </div>
-
-        <hr class="divider" />
-
-        <div class="setting-block">
-          <label for="firebaseConfigInput" class="field-label">Firebase Firestore Config (Database thời gian thực)</label>
-          <p class="field-hint">
-            Dán JSON cấu hình Firebase (<code>{"apiKey":"...","projectId":"..."}</code>) để đồng bộ ca cầu cứu theo thời gian thực giữa nhiều điện thoại/máy tính.
-          </p>
-          <textarea id="firebaseConfigInput" class="input-control" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
-          <div class="setting-status" id="firebaseStatus"></div>
-          <div class="modal-inline-actions">
-            <button type="button" class="btn btn-primary" id="saveFirebaseBtn">
-              <i data-lucide="database"></i>
-              <span>Kết nối Database</span>
-            </button>
-            <button type="button" class="btn btn-secondary" id="syncSeedToCloudBtn">Đẩy dữ liệu mẫu lên Cloud</button>
-            <button type="button" class="btn btn-ghost" id="clearFirebaseBtn">Ngắt kết nối</button>
-          </div>
-        </div>
-
-        <hr class="divider" />
-
-        <div class="setting-block">
-          <strong class="field-label">Dữ liệu trình diễn (Demo)</strong>
-          <p class="field-hint">Khôi phục lại 6 ca cầu cứu mẫu tại Đắk Lắk – Tây Nguyên và 1 ca lịch sử đã nhận đủ hàng.</p>
-          <button type="button" class="btn btn-danger-outline" id="resetDemoBtn">
-            <i data-lucide="refresh-cw"></i>
-            <span>Reset dữ liệu mẫu</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- Modal Cập nhật đã nhận hàng -->
   <div class="modal-backdrop" id="receiveModal" role="dialog" aria-modal="true" aria-labelledby="receiveModalTitle" hidden>
