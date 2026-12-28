@@ -59,17 +59,17 @@ body {
   flex-direction: column;
 }
 
-/* Hình nền mờ phong cảnh lũ lụt miền Trung – dịu nhẹ, giữ độ tương phản cao */
+/* Hình nền mờ phong cảnh lũ lụt miền Trung – rõ nét dịu nhẹ, tạo chiều sâu đồng nhất */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   background-image: url("assets/central-vietnam-flood.jpg");
   background-size: cover;
-  background-position: center 62%;
+  background-position: center 58%;
   background-repeat: no-repeat;
-  opacity: 0.16;
-  filter: grayscale(60%) contrast(0.9) brightness(1.06);
+  opacity: 0.30;
+  filter: grayscale(35%) contrast(0.95) brightness(1.02);
   pointer-events: none;
   z-index: -2;
 }
@@ -80,9 +80,9 @@ body::after {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(248, 250, 252, 0.72) 0%,
-    rgba(248, 250, 252, 0.54) 48%,
-    rgba(248, 250, 252, 0.80) 100%
+    rgba(241, 245, 249, 0.56) 0%,
+    rgba(248, 250, 252, 0.44) 50%,
+    rgba(241, 245, 249, 0.64) 100%
   );
   pointer-events: none;
   z-index: -1;
@@ -149,6 +149,16 @@ code {
   font-size: 1.15rem;
   letter-spacing: -0.015em;
   white-space: nowrap;
+}
+
+.brand-logo-img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+  flex-shrink: 0;
 }
 
 .brand-mark {
@@ -395,12 +405,19 @@ code {
 }
 
 .section-intro {
-  margin-bottom: 18px;
+  margin-bottom: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--navy);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(6px);
 }
 
 .page-title {
-  margin: 0 0 6px;
-  font-size: 1.5rem;
+  margin: 0 0 4px;
+  font-size: 1.38rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-main);
@@ -408,18 +425,19 @@ code {
 
 .page-subtitle {
   margin: 0;
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   color: var(--text-secondary);
   max-width: 72ch;
 }
 
 /* Cards */
 .card {
-  background: rgba(255, 255, 255, 0.97);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
   padding: 20px;
+  backdrop-filter: blur(6px);
 }
 
 @media (max-width: 600px) {
@@ -2160,17 +2178,34 @@ code {
   color: var(--text-muted);
 }
 
-/* Victim GPS & Big Voice SOS UI */
-.victim-gps-bar {
+/* Unified Victim Card (GPS strip + Form in one cohesive block) */
+.unified-victim-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.victim-gps-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 12px 16px;
-  margin-bottom: 14px;
-  border-left: 4px solid var(--navy);
-  background: rgba(255, 255, 255, 0.96);
+  padding: 12px 20px;
+  background: var(--navy-soft);
+  border-bottom: 1px solid var(--navy-border);
+}
+
+.victim-form-body {
+  padding: 20px;
+}
+
+@media (max-width: 600px) {
+  .victim-gps-strip {
+    padding: 12px 16px;
+  }
+  .victim-form-body {
+    padding: 16px;
+  }
 }
 
 .gps-status-left {

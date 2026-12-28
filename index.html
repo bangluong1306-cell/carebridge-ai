@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CareBridge AI – Nhịp cầu Cứu trợ Thông minh</title>
+  <link rel="icon" type="image/jpeg" href="assets/logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -19,9 +20,7 @@
   <header class="app-header">
     <div class="container header-inner">
       <a href="#top" class="brand" id="brandHome" aria-label="CareBridge AI - Trang chủ">
-        <span class="brand-mark" aria-hidden="true">
-          <i data-lucide="life-buoy"></i>
-        </span>
+        <img src="assets/logo.jpg" alt="CareBridge AI Logo" class="brand-logo-img" />
         <span class="brand-text">CareBridge <span class="brand-ai">AI</span></span>
       </a>
 
@@ -60,19 +59,19 @@
   <main class="container main-content" id="top">
     <!-- TAB 1: TRANG NGƯỜI GẶP NẠN (Ít chữ, GPS tự động, Nói cầu cứu AI) -->
     <section class="tab-panel is-active" id="panel-submit" role="tabpanel" aria-labelledby="tab-submit">
-      <div class="victim-gps-bar card" id="victimGpsBar">
-        <div class="gps-status-left">
-          <span class="gps-dot" id="victimGpsDot"></span>
-          <span id="victimGpsText">Đang tự động xác định vị trí GPS của bạn...</span>
+      <div class="card unified-victim-card">
+        <div class="victim-gps-strip" id="victimGpsBar">
+          <div class="gps-status-left">
+            <span class="gps-dot" id="victimGpsDot"></span>
+            <span id="victimGpsText">Đang tự động xác định vị trí GPS của bạn...</span>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="retryGpsBtn">
+            <i data-lucide="crosshair"></i>
+            <span>Lấy lại GPS</span>
+          </button>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" id="retryGpsBtn">
-          <i data-lucide="crosshair"></i>
-          <span>Lấy lại GPS</span>
-        </button>
-      </div>
 
-      <div class="card submit-card victim-card">
-        <form id="sosForm" novalidate>
+        <form id="sosForm" class="victim-form-body" novalidate>
           <button type="button" class="btn-voice-hero" id="voiceBtn" aria-pressed="false">
             <i data-lucide="mic" id="voiceIcon"></i>
             <span id="voiceBtnLabel">BẤM ĐỂ NÓI CẦU CỨU (AI tự phân tích)</span>
